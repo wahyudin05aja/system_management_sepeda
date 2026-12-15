@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chatbot Perawatan Motor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+    }
+    .box {
+      max-width: 550px;
+      margin: auto;
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+    .url-group {
+      margin-bottom: 12px;
+    }
+    .url-group label {
+      display: block;
+      font-size: 12px;
+      color: #555;
+      margin-bottom: 4px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    #chat {
+      height: 360px;
+      overflow-y: auto;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      padding: 12px;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .msg {
+      padding: 9px 12px;
+      border-radius: 8px;
+      max-width: 80%;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+    .user {
+      background: #2563eb;
+      color: #fff;
+      align-self: flex-end;
+    }
+    .bot {
+      background: #e5e7eb;
+      color: #111;
+      align-self: flex-start;
+    }
+    .error {
+      background: #fee2e2;
+      color: #991b1b;
+      align-self: flex-start;
+    }
+    form {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      padding: 10px 16px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Chatbot Perawatan Motor</h2>
+
+    <div class="url-group">
+      <label for="webhookUrl">Production URL n8n:</label>
+      <input
+        type="text"
+        id="webhookUrl"
+        placeholder="Tempel Production URL dari node Webhook n8n di sini..."
+      />
+    </div>
+
+    <div id="chat">
+      <div class="msg bot">Halo! Ketik catatan servis motormu di bawah (contoh: Catat ganti oli Vario 160 hari ini 65000).</div>
+    </div>
+
+    <form id="chatForm">
+      <input type="text" id="pesan" placeholder="Tulis pesan..." required />
+      <button type="submit" id="btnKirim">Kirim</button>
+    </form>
+  </div>
+
+  <script>
+    // =========================================================================
+    // TEMPEL PRODUCTION URL DARI NODE WEBHOOK N8N DI DALAM TANDA KUTIP DI BAWAH:
+    const PRODUCTION_URL = "https://n8n-7cfa5ciwspnm.eu1.sumopod.my.id/webhook/itbyadika";
+    // =========================================================================
+
+    const urlInput = document.getElementById("webhookUrl");
+    const chatBox = document.getElementById("chat");
+    const form = document.getElementById("chatForm");
+    const pesanInput = document.getElementById("pesan");
+    const btnKirim = document.getElementById("btnKirim");
+
+    // Jika PRODUCTION_URL di dalam kode diubah, otomatis perbarui kotak input
+    const savedCodeUrl = localStorage.getItem("n8n_code_url");
+    if (PRODUCTION_URL !== savedCodeUrl) {
+      localStorage.setItem("n8n_code_url", PRODUCTION_URL);
+      localStorage.setItem("n8n_prod_url", PRODUCTION_URL);
+    }
+
+    urlInput.value = localStorage.getItem("n8n_prod_url") || PRODUCTION_URL;
+    urlInput.addEventListener("input", () => {
+      localStorage.setItem("n8n_prod_url", urlInput.value.trim());
+    });
+
+    function tambahPesan(teks, tipe) {
+      const div = document.createElement("div");
+      div.className = "msg " + tipe;
+      div.innerHTML = teks
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br>");
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const url = urlInput.value.trim();
+      const teks = pesanInput.value.trim();
+
+      if (!url) {
+        tambahPesan("Isi dulu PRODUCTION_URL di dalam kode atau di kotak atas.", "error");
+        urlInput.focus();
+        return;
+      }
+      if (!teks) return;
+
+      tambahPesan(teks, "user");
+      pesanInput.value = "";
+      btnKirim.disabled = true;
+
+      const loading = tambahPesan("Mengetik...", "bot");
+
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: teks, sessionId: "1" })
+        });
+
+        const hasil = await res.text();
+        loading.remove();
+
+        if (!res.ok) {
+          tambahPesan(`Error ${res.status}: ${hasil || res.statusText}`, "error");
+          return;
+        }
+
+        if (!hasil) {
+          tambahPesan("Respons kosong. Pastikan workflow di n8n sudah Active / Published.", "error");
+          return;
+        }
+
+        let balasan = hasil;
+        try {
+          const json = JSON.parse(hasil);
+          balasan = json.output || json.text || json.message || hasil;
+        } catch {}
+
+        tambahPesan(balasan, "bot");
+      } catch (err) {
+        loading.remove();
+        tambahPesan("Gagal terhubung ke n8n: " + err.message, "error");
+      } finally {
+        btnKirim.disabled = false;
+        pesanInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
