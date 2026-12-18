@@ -1,5 +1,8 @@
 # Chatbot Asisten & Pencatat Perawatan Motor (n8n + DeepSeek + Supabase)
 
+## LINK DEMO
+https://wahyudin05aja.github.io/system_management_sepeda/
+
 ## Penjelasan Singkat
 
 Proyek ini adalah **backend chatbot perawatan sepeda motor** yang dibuat menggunakan **n8n** (platform otomasi *low-code*), **DeepSeek** (model AI), dan **Supabase** (database).
