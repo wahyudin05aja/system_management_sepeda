@@ -86,18 +86,3 @@ flowchart LR
 | `session_id` | `text` | `user-001` (default `'1'` jika kosong) |
 
 ---
-
-## Foto & Video Demo
-
-> Ganti path gambar dan link video di bawah ini dengan dokumentasi proyek Anda.
-
-### Tangkapan Layar
-| Tampilan | Preview |
-| :--- | :--- |
-| **Workflow n8n** | ![Workflow n8n](./assets/workflow-n8n.png) |
-| **Demo Chat & Catat Servis** | ![Demo Chat](./assets/demo-chat.png) |
-| **Data di Tabel Supabase** | ![Tabel Supabase](./assets/tabel-supabase.png) |
-
-### Video Demo
-- **Demo Lengkap Aplikasi:** [![Tonton Video Demo](./assets/thumbnail-demo.png)](https://link-video-demo-anda.com)  
-  *(Tips GitHub: Anda juga bisa langsung seret file `.mp4` ke editor `README.md` agar video otomatis bisa diputar di halaman repo.)*
